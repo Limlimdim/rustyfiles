@@ -1,0 +1,27 @@
+name: Build patched (x64 portable)
+# Fork-only: builds this branch for Windows x64 and uploads a portable zip as an artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["build/patched-x64"]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Test (window / picker crates)
+        run: cargo test -p rf-win -p rf-app --lib
+      - name: Build
+        run: cargo build --release --locked -p rf-app -p rf-dialog -p rf-shellguard
+      - name: Pack
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory rustyfiles-patched | Out-Null
+          Copy-Item target/release/rustyfiles.exe, target/release/directlook.exe, target/release/rustyfiles-shellguard.exe, target/release/rustyfiles_dialog.dll, LICENSE rustyfiles-patched
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustyfiles-patched-x64
+          path: rustyfiles-patched
+          if-no-files-found: error
